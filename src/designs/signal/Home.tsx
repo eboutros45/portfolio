@@ -1,5 +1,5 @@
 import './setup'
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { ProjectVisual } from '../../components/ProjectVisual'
 import { SectionLink } from '../../components/SectionLink'
@@ -13,59 +13,244 @@ const progression: Record<string, { label: string; href: string }> = {
   backroom: { label: 'Evolved from IDLab', href: '/projects/idlab' },
 }
 
-function Label({ children, num }: { children: React.ReactNode; num?: string }) {
+const contents = [
+  { id: 'work', label: 'Selected work' },
+  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'contact', label: 'Contact' },
+]
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Section opener: a gold numeral and kicker on the left, the title on the right. */
+function Opener({ num, kicker, children, aside }: { num: string; kicker: string; children: React.ReactNode; aside?: string }) {
   return (
-    <p className="gp-label">
-      {num && <span className="gp-label__num">{num}</span>}
-      {children}
-    </p>
+    <header className="ed-opener">
+      <div className="ed-opener__mark">
+        <span className="ed-numeral">{num}</span>
+        <span className="ed-kicker">{kicker}</span>
+      </div>
+      <div>
+        <h2 className="ed-title">{children}</h2>
+        {aside && <p className="ed-aside">{aside}</p>}
+      </div>
+    </header>
   )
 }
 
 export default function SignalHome() {
   useDocumentMeta('/')
   const contacts = getContactLinks().filter((link) => link.href)
+  const email = contacts.find((link) => link.key === 'email')
+  const others = contacts.filter((link) => link.key !== 'email')
 
   return (
-    <main id="main">
-      <section id="intro" className="gp-hero">
-        <div className="gp-wrap">
-          <Label>Computer Engineering · Product-focused development</Label>
-          <h1>I turn ideas into <span>working products.</span></h1>
-          <p className="gp-hero__lede">I’m a Computer Engineering student at the Lebanese American University, focused on building practical software, designing thoughtful solutions, and shipping real applications.</p>
-          <div className="gp-actions">
-            <SectionLink to="work" className="gp-button gp-button--primary">Explore my work <ArrowDownRight aria-hidden /></SectionLink>
-            <SectionLink to="about" className="gp-button">About me <ArrowRight aria-hidden /></SectionLink>
+    <main id="main" className="ed">
+      {/* ------------------------------------------------------------ hero */}
+      <section id="intro" className="ed-hero">
+        <div className="ed-wrap">
+          <div className="ed-masthead">
+            <span>Portfolio — {new Date().getFullYear()}</span>
+            <span>Computer Engineering · LAU</span>
+            <span>{site.location}</span>
           </div>
-          <div className="gp-hero__meta" aria-label="At a glance">
-            <span><b>Based in</b>{site.location}</span><span><b>Studying</b>Computer Engineering at LAU</span><span><b>Building</b>Business software & automation</span>
+
+          <h1 className="ed-hero__title">
+            I turn ideas into <em>working products.</em>
+          </h1>
+
+          <div className="ed-hero__foot">
+            <p className="ed-hero__lede">
+              I’m a Computer Engineering student at the Lebanese American University, focused on building practical
+              software, designing thoughtful solutions, and shipping real applications.
+            </p>
+            <nav className="ed-contents" aria-label="On this page">
+              <span className="ed-kicker">Contents</span>
+              <ol>
+                {contents.map((item, i) => (
+                  <li key={item.id}>
+                    <SectionLink to={item.id}>
+                      <span>{pad(i + 1)}</span>
+                      {item.label}
+                      <ArrowRight aria-hidden />
+                    </SectionLink>
+                  </li>
+                ))}
+              </ol>
+            </nav>
           </div>
         </div>
       </section>
 
-      <section id="work" className="gp-section"><div className="gp-wrap">
-        <div className="gp-heading"><div><Label num="01">Selected work</Label><h2>Products shaped by real problems.</h2></div><p>Software projects where engineering decisions begin with the people, workflows, and constraints involved.</p></div>
-        <div className="gp-project-rows">
-          {projects.map((project, index) => <article className={`gp-feature ${index % 2 ? 'gp-feature--flip' : ''}`} key={project.slug}>
-            <div className="gp-feature__visual"><ProjectVisual visual={project.visual} active /><span>{project.name} · abstract product visual</span></div>
-            <div className="gp-feature__copy"><div className="gp-status"><i /> {statusLabel[project.status]}</div><h3>{project.name}</h3><p>{project.summary}</p><ul className="gp-tags">{project.disciplines.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul>{progression[project.slug] && <Link className="gp-inline-relation" to={progression[project.slug].href}>{progression[project.slug].label} <ArrowRight aria-hidden /></Link>}<Link to={`/projects/${project.slug}`} className="gp-text-link">View project <ArrowUpRight aria-hidden /></Link></div>
-          </article>)}
+      {/* ------------------------------------------------------------ work */}
+      <section id="work" className="ed-section">
+        <div className="ed-wrap">
+          <Opener
+            num="01"
+            kicker="Selected work"
+            aside="Software projects where engineering decisions begin with the people, workflows and constraints involved."
+          >
+            Products shaped by <em>real problems.</em>
+          </Opener>
+
+          <ol className="ed-ledger">
+            {projects.map((project, i) => (
+              <li key={project.slug} className="ed-entry">
+                <Link to={`/projects/${project.slug}`} className="ed-entry__link">
+                  <span className="sr-only">View {project.name}</span>
+                </Link>
+                <span className="ed-entry__num">{pad(i + 1)}</span>
+                <div className="ed-entry__body">
+                  <p className="ed-meta">
+                    <i className={`ed-dot ed-dot--${project.status}`} />
+                    {statusLabel[project.status]}
+                    <span aria-hidden>·</span>
+                    {project.category}
+                  </p>
+                  <h3>{project.name}</h3>
+                  <p className="ed-entry__summary">{project.summary}</p>
+                  <ul className="ed-tags">
+                    {project.disciplines.slice(0, 3).map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                  {progression[project.slug] && (
+                    <Link className="ed-relation" to={progression[project.slug].href}>
+                      {progression[project.slug].label} <ArrowRight aria-hidden />
+                    </Link>
+                  )}
+                </div>
+                <div className="ed-entry__plate" aria-hidden>
+                  <ProjectVisual visual={project.visual} active />
+                </div>
+                <span className="ed-entry__go" aria-hidden>
+                  <ArrowUpRight />
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="ed-sub">
+            <span className="ed-kicker">Case studies — in development</span>
+            <div className="ed-sub__grid">
+              {explorations.map((item, i) => (
+                <article key={item.name} className="ed-study">
+                  <span className="ed-study__num">{String.fromCharCode(65 + i)}</span>
+                  <div>
+                    <h3>
+                      {item.name}
+                      {item.subtitle && <em> — {item.subtitle}</em>}
+                    </h3>
+                    <p>{item.description}</p>
+                    <p className="ed-meta">
+                      <i className="ed-dot ed-dot--concept" />
+                      {statusLabel[item.status]}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
         </div>
+      </section>
 
-        <div className="gp-case-heading"><div><Label num="02">Case studies</Label><h3>Ideas and systems in development.</h3></div><p>Smaller explorations focused on product scope, structure, and practical constraints.</p></div>
-        <div className="gp-project-grid gp-case-grid">
-          {explorations.map((project) => <article className="gp-project gp-project--concept" key={project.name}><div className="gp-concept-mark" aria-hidden>{project.name.slice(0, 2).toUpperCase()}</div><div className="gp-project__body"><div className="gp-status gp-status--concept"><i /> {statusLabel[project.status]}</div><h3>{project.name}</h3>{project.subtitle && <p className="gp-project__subtitle">— {project.subtitle}</p>}<p>{project.description}</p></div></article>)}
+      {/* ------------------------------------------------------------ about */}
+      <section id="about" className="ed-section ed-section--raised">
+        <div className="ed-wrap">
+          <Opener num="02" kicker="About">
+            Engineering with a <em>product mindset.</em>
+          </Opener>
+          <div className="ed-about">
+            <blockquote className="ed-pull">{about.lead}</blockquote>
+            <div className="ed-about__body">
+              {about.body.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+          </div>
         </div>
-      </div></section>
+      </section>
 
-      <section id="about" className="gp-section gp-section--surface"><div className="gp-wrap gp-about"><div><Label num="03">About me</Label><h2>Engineering with a product mindset.</h2></div><div className="gp-about__copy"><p className="gp-about__lead">{about.lead}</p>{about.body.map((p) => <p key={p}>{p}</p>)}</div></div></section>
+      {/* ------------------------------------------------------------ experience */}
+      <section id="experience" className="ed-section">
+        <div className="ed-wrap">
+          <Opener
+            num="03"
+            kicker="Experience & skills"
+            aside="Technical study, hands-on software development, and first-hand experience with operational workflows."
+          >
+            A practical <em>foundation.</em>
+          </Opener>
 
-      <section id="experience" className="gp-section"><div className="gp-wrap">
-        <div className="gp-heading"><div><Label num="04">Experience & skills</Label><h2>A practical foundation.</h2></div><p>Technical study, hands-on software development, and first-hand experience with operational workflows.</p></div>
-        <div className="gp-resume"><div className="gp-resume__column"><Label>Education</Label><article className="gp-resume__item"><span>{education.period}</span><div><h3>{education.degree}</h3><p>{education.institution} · {education.campus}</p></div></article><Label>Experience</Label>{experience.map((item) => <article className="gp-resume__item" key={item.role}><span>{item.period}</span><div><h3>{item.role}</h3><p>{item.organization}</p><ul>{item.points.map((p) => <li key={p}>{p}</li>)}</ul></div></article>)}</div><div className="gp-skill-list"><Label>Technical toolkit</Label>{skills.map((group) => <div key={group.title}><h3>{group.title}</h3><p>{group.items.join(' · ')}</p></div>)}</div></div>
-      </div></section>
+          <div className="ed-cv">
+            <div>
+              <span className="ed-kicker">Education</span>
+              <article className="ed-cv__row">
+                <span>{education.period}</span>
+                <div>
+                  <h3>{education.degree}</h3>
+                  <p>
+                    {education.institution} · {education.campus}
+                  </p>
+                </div>
+              </article>
 
-      <section id="contact" className="gp-contact"><div className="gp-wrap"><Label num="05">Contact</Label><h2>Let’s build something useful.</h2><p>I’m open to internships, thoughtful collaborations, and software projects grounded in real needs.</p><div className="gp-actions">{contacts.map((link, index) => <a key={link.key} href={link.href!} target={link.key === 'email' ? undefined : '_blank'} rel={link.key === 'email' ? undefined : 'noopener noreferrer'} className={`gp-button ${index === 0 ? 'gp-button--primary' : ''}`}>{link.label} <ArrowUpRight aria-hidden /></a>)}</div></div></section>
+              <span className="ed-kicker ed-kicker--spaced">Experience</span>
+              {experience.map((item) => (
+                <article className="ed-cv__row" key={item.role}>
+                  <span>{item.period}</span>
+                  <div>
+                    <h3>{item.role}</h3>
+                    <p>{item.organization}</p>
+                    <ul>
+                      {item.points.map((p) => (
+                        <li key={p}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div>
+              <span className="ed-kicker">Technical toolkit</span>
+              <dl className="ed-skills">
+                {skills.map((group) => (
+                  <div key={group.title}>
+                    <dt>{group.title}</dt>
+                    <dd>{group.items.join(' · ')}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ contact */}
+      <section id="contact" className="ed-contact">
+        <div className="ed-wrap">
+          <span className="ed-kicker">04 — Contact</span>
+          <h2 className="ed-contact__title">
+            Let’s build something <em>useful.</em>
+          </h2>
+          <p className="ed-contact__lede">
+            I’m open to internships, thoughtful collaborations, and software projects grounded in real needs.
+          </p>
+          <div className="ed-contact__links">
+            {email && (
+              <a href={email.href!} className="ed-contact__primary">
+                {email.label} <ArrowUpRight aria-hidden />
+              </a>
+            )}
+            {others.map((link) => (
+              <a key={link.key} href={link.href!} target="_blank" rel="noopener noreferrer" className="ed-contact__link">
+                {link.label} <ArrowUpRight aria-hidden />
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   )
 }
