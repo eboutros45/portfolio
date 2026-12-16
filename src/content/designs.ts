@@ -6,7 +6,7 @@
  */
 export const designs = [
   { id: 'classic', name: 'Classic', meta: '#e8e5de' },
-  { id: 'signal', name: 'Signal Path', meta: '#0a0e0d' },
+  { id: 'signal', name: 'Signal Path', meta: '#0b0d11' },
 ] as const
 
 export type DesignId = (typeof designs)[number]['id']
